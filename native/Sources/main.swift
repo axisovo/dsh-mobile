@@ -19,10 +19,17 @@ final class RootViewController: UIViewController {
     private let web = WKWebView()
     private let warming = WarmingView()
     private var timer: Timer?
+    private let launchGuard = LaunchGuard()
+    private var enteredSafeMode = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Palette.background
+        launchGuard.begin()
+        if launchGuard.failures >= 2 {
+            enteredSafeMode = true
+            DispatchQueue.main.async { [weak self] in self?.presentSafeMode() }
+        }
 
         configureNavigationBar()
         configureWebView()
@@ -100,7 +107,15 @@ final class RootViewController: UIViewController {
         }.resume()
     }
 
+    private func presentSafeMode() {
+        let safe = SafeModeViewController(guardRef: launchGuard)
+        let nav = UINavigationController(rootViewController: safe)
+        nav.modalPresentationStyle = .formSheet
+        present(nav, animated: true)
+    }
+
     private func showWeb() {
+        launchGuard.succeeded()
         warming.isHidden = true
         warming.badge.setState(.online)
         if web.url == nil {
@@ -141,6 +156,11 @@ extension RootViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         warming.isHidden = false
         warming.setState(.waiting, detail: "页面加载失败，重试中…")
+        if launchGuard.failed() && !enteredSafeMode {
+            enteredSafeMode = true
+            presentSafeMode()
+            return
+        }
         waitForServer()
     }
 
@@ -151,6 +171,172 @@ extension RootViewController: WKNavigationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
             self?.web.reload()
         }
+    }
+}
+
+// MARK: - 启动失败跟踪 / 安全模式
+
+/// 记录连续启动失败次数；两次失败后进安全模式，避免"越调越坏"。
+final class LaunchGuard {
+    private let key = "dsh.launch.failures"
+    private let stamp = "dsh.launch.lastFailure"
+    private var startedAt = Date()
+
+    var failures: Int { UserDefaults.standard.integer(forKey: key) }
+
+    func begin() { startedAt = Date() }
+
+    /// 成功进入网页时调用
+    func succeeded() { UserDefaults.standard.set(0, forKey: key) }
+
+    /// 加载失败/超时时调用；返回是否应进入安全模式
+    func failed() -> Bool {
+        let recent = Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: stamp) < 600
+        let next = (recent ? failures : 0) + 1
+        UserDefaults.standard.set(next, forKey: key)
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: stamp)
+        return next >= 2
+    }
+
+    func reset() {
+        UserDefaults.standard.set(0, forKey: key)
+        UserDefaults.standard.set(0, forKey: stamp)
+    }
+
+    var elapsed: TimeInterval { Date().timeIntervalSince(startedAt) }
+}
+
+/// 安全模式面板：不加载网页，只显示诊断结果与修复动作。
+final class SafeModeViewController: UIViewController {
+    private let guardRef: LaunchGuard
+    private let stack = UIStackView()
+    private let statusLabel = UILabel()
+    private let detailLabel = UILabel()
+
+    init(guardRef: LaunchGuard) {
+        self.guardRef = guardRef
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) 未实现") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = Palette.background
+        launchGuard.begin()
+        if launchGuard.failures >= 2 {
+            enteredSafeMode = true
+            DispatchQueue.main.async { [weak self] in self?.presentSafeMode() }
+        }
+        title = "DSH 安全模式"
+
+        stack.axis = .vertical
+        stack.spacing = 12
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+
+        statusLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        statusLabel.textColor = Palette.text
+        statusLabel.numberOfLines = 0
+        detailLabel.font = .systemFont(ofSize: 12, weight: .regular)
+        detailLabel.textColor = Palette.dim
+        detailLabel.numberOfLines = 0
+
+        stack.addArrangedSubview(statusLabel)
+        stack.addArrangedSubview(detailLabel)
+        stack.addArrangedSubview(makeButton("重新诊断", #selector(runDoctor)))
+        stack.addArrangedSubview(makeButton("重启服务", #selector(restartServer)))
+        stack.addArrangedSubview(makeButton("清空缓存后重试", #selector(clearAndRetry)))
+        stack.addArrangedSubview(makeButton("退出安全模式", #selector(exitSafeMode)))
+
+        NSLayoutConstraint.activate([
+            stack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
+            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
+        ])
+
+        runDoctor()
+    }
+
+    private func makeButton(_ title: String, _ action: Selector) -> UIButton {
+        let button = UIButton(type: .system)
+        button.setTitle(title, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        button.backgroundColor = Palette.accent.withAlphaComponent(0.15)
+        button.layer.cornerRadius = 12
+        button.heightAnchor.constraint(equalToConstant: 46).isActive = true
+        button.addTarget(self, action: action, for: .touchUpInside)
+        return button
+    }
+
+    // MARK: 诊断
+
+    @objc private func runDoctor() {
+        statusLabel.text = "诊断中…"
+        detailLabel.text = ""
+        var lines: [String] = []
+        var problems = 0
+
+        lines.append("连续失败：\(guardRef.failures) 次")
+
+        // 1) 端口
+        probe("http://127.0.0.1:3081/?probe=1") { [weak self] ok in
+            lines.append(ok ? "✓ 服务 127.0.0.1:3081 可访问" : "✗ 服务不可访问（daemon 没起来）")
+            if !ok { problems += 1 }
+
+            // 2) 破甲/状态端点
+            self?.probe("http://127.0.0.1:3081/dsh-purge/status") { statusOK in
+                lines.append(statusOK ? "✓ /dsh-purge/status 可用" : "! purge 端点不可用（重启按钮将失效）")
+
+                // 3) WebView 版本
+                let os = UIDevice.current.systemVersion
+                lines.append("✓ 系统 iOS \(os)")
+
+                DispatchQueue.main.async {
+                    self?.statusLabel.text = problems == 0 ? "服务正常，可以退出安全模式" : "发现问题 \(problems) 项"
+                    self?.detailLabel.text = lines.joined(separator: "\n")
+                }
+            }
+        }
+    }
+
+    private func probe(_ url: String, done: @escaping (Bool) -> Void) {
+        var request = URLRequest(url: URL(string: url)!)
+        request.timeoutInterval = 1.5
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        URLSession.shared.dataTask(with: request) { _, response, _ in
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            done(code > 0 && code < 500)
+        }.resume()
+    }
+
+    // MARK: 动作
+
+    @objc private func restartServer() {
+        var request = URLRequest(url: URL(string: "http://127.0.0.1:3081/dsh-purge/restart")!)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.httpBody = #"{"reason":"safe mode"}"#.data(using: .utf8)
+        URLSession.shared.dataTask(with: request) { _, _, _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.runDoctor() }
+        }.resume()
+    }
+
+    @objc private func clearAndRetry() {
+        WKWebsiteDataStore.default().removeData(
+            ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
+            modifiedSince: .distantPast
+        ) { [weak self] in
+            DispatchQueue.main.async {
+                self?.guardRef.reset()
+                self?.dismiss(animated: true)
+            }
+        }
+    }
+
+    @objc private func exitSafeMode() {
+        guardRef.reset()
+        dismiss(animated: true)
     }
 }
 
