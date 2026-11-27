@@ -1,0 +1,55 @@
+dsh-mobile — 安装
+================================================================
+
+把 dsh 的 web 界面变成手机上的 App（PWA / WebClip / 原生壳三选一）。
+
+0. 先决条件
+----------------------------------------------------------------
+  * 一台跑着 dsh web 的设备（默认 127.0.0.1:3081）
+  * iOS 16+
+
+1. 拉代码
+----------------------------------------------------------------
+  git clone https://github.com/axisovo/dsh-mobile.git
+  cd dsh-mobile
+
+2. 装外壳（PWA 路线，最省事）
+----------------------------------------------------------------
+  ./web/install-mobile.sh ~/.dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist
+
+  # 重启服务
+  curl -X POST http://127.0.0.1:3081/dsh-purge/restart \
+       -H 'content-type: application/json' -d '{"reason":"mobile"}'
+
+  手机 Safari 打开 http://127.0.0.1:3081/
+    → 分享 → 添加到主屏幕
+  之后从主屏图标进入就是全屏、无地址栏。
+
+3. 生成 WebClip（想要独立图标/锁定 token 时）
+----------------------------------------------------------------
+  node tools/make-webclip.mjs \
+    --url 'http://127.0.0.1:3081/?token=<launch-token>' \
+    --name DSH --out dist/DSH.mobileconfig
+
+  .mobileconfig 用 AirDrop / 邮件发到手机，设置里安装。
+
+4. 原生壳 App（可选，需 Xcode）
+----------------------------------------------------------------
+  源码与构建步骤见 docs/NATIVE-SHELL.md。
+  越狱分发不需要证书：
+    ldid -S ent.plist DSH.app/DSH
+    scp -r DSH.app root@device:/var/jb/Applications/
+    ssh root@device 'uicache -p /var/jb/Applications/DSH.app'
+
+5. 控制台
+----------------------------------------------------------------
+  http://127.0.0.1:3081/control.html
+  显示服务状态、破甲补丁进度，并提供「重启服务」按钮。
+
+6. 常见问题
+----------------------------------------------------------------
+  打开后一直白屏       服务在冷启动（50–90s），覆盖层会自动重试
+  主屏图标没有全屏     用 WebClip 而不是 Safari 书签；PWA 需先「添加到主屏幕」
+  输入框被键盘挡住     确认 boot.js 已注入（install-mobile.sh 会处理）
+  重启按钮提示需要 purge  宿主没装 dsh-purge；用终端 /purge restart
+================================================================
