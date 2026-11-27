@@ -44,7 +44,7 @@
 |---|---|---|---|
 | **PWA** | 无 | 主屏图标 + 全屏 + 离线壳 | Safari → 分享 → 添加到主屏幕 |
 | **WebClip** | 一个 `.mobileconfig` | 独立图标、真全屏、可锁定 token URL | `node tools/make-webclip.mjs` 生成后安装 |
-| **原生壳 App** | **GitHub Actions 自动编译**（或本地 Xcode） | 最强：原生占位页、原生重启按钮、后台保活 | `native/` + CI，见下 |
+| **原生壳 App** | 本地 Mac / GitHub Actions / Cirrus CI | 最强：原生占位页、原生重启按钮、崩溃自愈 | 见 [native/README.md](native/README.md) |
 
 前两种**现在就能用**；第三种需要一台装 Xcode 的机器编译，仓库里给了完整 Swift 源码与打包步骤。
 
