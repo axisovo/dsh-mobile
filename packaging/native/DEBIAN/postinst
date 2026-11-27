@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+APP=/var/jb/Applications/DSH.app
+if [ -d "$APP" ]; then
+  chmod 755 "$APP/DSH" 2>/dev/null || true
+  # 越狱环境：重签一次，避免安装后因签名/路径变化无法启动
+  if command -v ldid >/dev/null 2>&1 && [ -f /var/jb/usr/share/dsh-mobile/native/ent.plist ]; then
+    ldid -S/var/jb/usr/share/dsh-mobile/native/ent.plist "$APP/DSH" >/dev/null 2>&1 || true
+  fi
+fi
+if command -v uicache >/dev/null 2>&1; then
+  uicache -p "$APP" >/dev/null 2>&1 || true
+fi
+echo ""
+echo "DSH 原生客户端已安装到 $APP"
+echo "  主屏图标：DSH"
+echo "  服务需在 127.0.0.1:3081 运行（daemon 或 dsh web）"
+echo ""

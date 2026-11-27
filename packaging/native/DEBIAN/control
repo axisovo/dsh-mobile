@@ -1,0 +1,11 @@
+Package: com.axisovo.dsh-mobile-native
+Name: DSH Mobile (native)
+Version: 0.2.0
+Architecture: all
+Description: DSH 原生客户端：WKWebView 壳 + 原生状态条、重启按钮与启动占位页。
+Maintainer: axisovo
+Author: axisovo
+Section: Development
+Priority: optional
+Depends: firmware (>= 15.0)
+Tag: purpose::extension

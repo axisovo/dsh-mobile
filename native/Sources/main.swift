@@ -197,6 +197,11 @@ final class StatusBadge: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) 未实现") }
 
+    // UIBarButtonItem 的 customView 不会自动从子视图推导尺寸，必须自己给
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: 8 + 6 + label.intrinsicContentSize.width, height: 20)
+    }
+
     func setState(_ state: State) {
         switch state {
         case .waiting: dot.backgroundColor = Palette.warn; label.text = "启动中"
