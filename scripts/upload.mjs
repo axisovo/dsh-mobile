@@ -42,7 +42,8 @@ const fail = (msg) => { process.stderr.write(`\u001b[31m×\u001b[0m ${msg}\n`); 
 function collect(dir = ROOT, base = "") {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith(".") && ![".gitignore", ".github"].includes(entry.name)) continue;
+    // 只跳过真正的垃圾/临时目录，其余点文件（.cirrus.yml / .eslintrc 等）照常上传
+    if (entry.name.startsWith(".") && [".git", ".reghome", ".build", ".webtest", ".dsh"].includes(entry.name)) continue;
     const rel = base ? `${base}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
       if (IGNORE_DIRS.has(entry.name)) continue;

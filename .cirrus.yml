@@ -1,0 +1,15 @@
+# Cirrus CI —— 对开源仓库提供免费 macOS 实例，用来构建原生 app
+# 启用：在 GitHub 安装 Cirrus CI App 并授权本仓库，之后 push 即自动构建
+task:
+  name: build-native (macOS)
+  macos_instance:
+    image: ghcr.io/cirruslabs/macos-sonoma-xcode:latest
+  build_script: |
+    ./native/build.sh
+  package_script: |
+    cd native/build
+    ditto -c -k --sequesterRsrc --keepParent DSH.app DSH.app.zip
+    ls -la
+  artifacts:
+    path: native/build/DSH.app.zip
+    expires_in: 30 days
