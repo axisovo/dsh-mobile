@@ -1,21 +1,45 @@
 {
   "name": "dsh-mobile",
   "version": "0.1.0",
-  "description": "DeepSeek Harness 移动客户端外壳：PWA / WebClip / 原生壳三形态，含启动占位页、一键重启、软键盘视口处理。",
+  "description": "DeepSeek Harness 的图形化移动客户端：卡片会话、文档预览、轨迹、插件管理、一键重启；PWA / WebClip / 原生壳三形态。",
   "type": "module",
   "bin": {
     "dsh-webclip": "tools/make-webclip.mjs"
   },
-  "files": ["web", "tools", "docs", "README.md", "LICENSE"],
-  "engines": { "node": ">=18.0.0" },
+  "files": [
+    "web",
+    "tools",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "check": "node --check web/boot.js && node --check web/sw.js && node --check tools/make-webclip.mjs",
     "webclip": "node tools/make-webclip.mjs"
   },
   "author": "axisovo",
-  "repository": { "type": "git", "url": "git+https://github.com/axisovo/dsh-mobile.git" },
-  "bugs": { "url": "https://github.com/axisovo/dsh-mobile/issues" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/axisovo/dsh-mobile.git"
+  },
+  "bugs": {
+    "url": "https://github.com/axisovo/dsh-mobile/issues"
+  },
   "homepage": "https://github.com/axisovo/dsh-mobile#readme",
-  "keywords": ["deepseek", "harness", "pwa", "ios", "jailbreak", "roothide", "webclip", "mobile"],
+  "keywords": [
+    "deepseek",
+    "harness",
+    "mobile",
+    "ios",
+    "pwa",
+    "webclip",
+    "graphical",
+    "jailbreak",
+    "roothide",
+    "ui"
+  ],
   "license": "MIT"
 }

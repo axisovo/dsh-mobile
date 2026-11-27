@@ -5,8 +5,28 @@
 ![pwa](https://img.shields.io/badge/PWA-standalone-blue)
 ![license](https://img.shields.io/github/license/axisovo/dsh-mobile)
 
-> **DeepSeek Harness 的移动客户端外壳。** 让本地的 dsh web 界面在 iPhone 上像一个 App：
-> 独立图标、全屏无地址栏、启动占位页、一键重启、软键盘不遮输入框。
+> **功能丰富、图形化的移动客户端。** 卡片式会话、文档预览、轨迹图、插件管理、设置面板——
+> 桌面端 web UI 的一切，在 iPhone 上以 App 形态全屏呈现。
+>
+> **什么时候用它**：躺着看结果、发语音/图片给 agent、翻文档预览、管理插件与技能、随时重启服务。
+> **什么时候别用它**：只想快速改一行代码、跑一条命令 —— 那是 [dsh-cli-lingjia](https://github.com/axisovo/dsh-cli-lingjia) 的主场。
+
+## 图形化能力（都是桌面 UI 的完整版）
+
+移动端不是"简化版"，装的是同一套 `dsh-web-frontend`，功能一个不少：
+
+| 能力 | 说明 |
+|---|---|
+| **卡片式会话** | 消息、思考、工具调用分卡片呈现，可折叠 |
+| **文档预览** | 侧边栏文档预览面板（上游 `dsh-client-ui-sidebar-documentpreview`） |
+| **轨迹视图** | 会话轨迹 / 重放（`dsh-client-ui-trajectory`） |
+| **插件与技能管理** | 面板里直接看 bundle、开关插件、浏览 skills |
+| **设置** | 模型、思考深度、权限预设、账号（`dsh-client-ui-settings-*`） |
+| **控制台** | 本仓库新增：服务状态 + 破甲补丁进度 + 一键重启 |
+| **PWA 全屏** | 独立图标、无地址栏、状态栏透明 |
+| **启动占位页** | 冷启动期间显示进度，而不是白屏报错 |
+
+> 这些面板依赖 web 端插件包（约 140 MB）。用 CLI 的人不需要它们，用移动端的人正是为了它们。
 
 ## 它解决什么
 
