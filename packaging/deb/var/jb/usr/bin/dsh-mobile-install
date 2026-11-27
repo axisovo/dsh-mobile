@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+SHARE=/var/jb/usr/share/dsh-mobile
+DIST="${1:-}"
+if [ -z "$DIST" ]; then
+  for c in /var/mobile/dsh/dsh-ios/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist \
+           /var/jb/usr/share/dsh-ios-roothide/runtime/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist; do
+    [ -f "$c/index.html" ] && DIST="$c" && break
+  done
+fi
+[ -n "$DIST" ] || { echo "用法：dsh-mobile-install <dsh-web-frontend/dist 路径>" >&2; exit 1; }
+exec sh "$SHARE/web/install-mobile.sh" "$DIST"

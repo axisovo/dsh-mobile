@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+chmod 755 /var/jb/usr/bin/dsh-mobile-install 2>/dev/null || true
+echo ""
+echo "dsh-mobile 已安装"
+echo "  落地到 dsh 前端：dsh-mobile-install [dist 路径]"
+echo "  生成 WebClip   ：node /var/jb/usr/share/dsh-mobile/tools/make-webclip.mjs"
+echo ""

@@ -44,9 +44,39 @@
 |---|---|---|---|
 | **PWA** | 无 | 主屏图标 + 全屏 + 离线壳 | Safari → 分享 → 添加到主屏幕 |
 | **WebClip** | 一个 `.mobileconfig` | 独立图标、真全屏、可锁定 token URL | `node tools/make-webclip.mjs` 生成后安装 |
-| **原生壳 App** | Xcode 编译（本仓库不含二进制） | 最强：原生按钮、后台保活、相册选图 | 见 `docs/NATIVE-SHELL.md` |
+| **原生壳 App** | **GitHub Actions 自动编译**（或本地 Xcode） | 最强：原生占位页、原生重启按钮、后台保活 | `native/` + CI，见下 |
 
 前两种**现在就能用**；第三种需要一台装 Xcode 的机器编译，仓库里给了完整 Swift 源码与打包步骤。
+
+## 原生壳（可自动编译，不需要你有 Xcode）
+
+`native/` 里是一份**单文件 Swift**（UIKit + WKWebView，约 170 行）加一个不依赖 Xcode 工程的构建脚本：
+
+```
+native/
+├── Sources/main.swift   占位页 → 探测 127.0.0.1:3081 → loadRequest；原生「重启服务」按钮
+├── Info.plist           NSAllowsLocalNetworking / 全屏 / 竖屏 / 深色
+├── ent.plist            越狱分发所需 entitlements
+├── build.sh             xcrun swiftc 直接编 .app（无需 .xcodeproj）
+└── .github/workflows/build-native.yml   push 即自动构建并产出 DSH.app.zip
+```
+
+**三种拿到二进制的方式**：
+
+| 方式 | 命令 / 操作 | 说明 |
+|---|---|---|
+| GitHub Actions（推荐） | push 到 `main`，或手动触发 `build-native` | macOS runner 编译，产物在 Actions 的 artifact 里 |
+| 本地 macOS | `./native/build.sh` | 有 Xcode 命令行工具即可 |
+| 越狱设备签装 | `ldid -S native/ent.plist DSH.app/DSH` 后 `scp` + `uicache` | 不需要开发者证书 |
+
+原生壳相比 PWA 多出来的能力：
+
+- **原生占位页**：冷启动时显示"正在唤醒服务 12s"，探测到端口再加载网页（不是白屏）
+- **原生重启按钮**：直接 `POST /dsh-purge/restart`，与网页无关
+- **真全屏**：没有 Safari 的任何 UI，状态栏由 UIKit 控制
+- **可扩展**：后续想加相册选图、分享、后台任务，都是原生代码
+
+> 我这边没有 Xcode/Clang，无法在本机编译；CI workflow 已经写好，push 后由 GitHub 的 macOS runner 出包。
 
 ## 安装
 
