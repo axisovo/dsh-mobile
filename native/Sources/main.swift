@@ -174,6 +174,34 @@ extension RootViewController: WKNavigationDelegate {
     }
 }
 
+// MARK: - 检查清单（与 CLI 的 shared/doctor.checks.json 同一份）
+
+struct DoctorCheck: Decodable {
+    let id: String
+    let label: String
+    let type: String
+    let url: String?
+    let path: String?
+    let soft: Bool?
+    let hint: String?
+}
+
+struct DoctorChecklist: Decodable {
+    let checks: [DoctorCheck]
+}
+
+enum DoctorLoader {
+    /// 从 App bundle 里读清单；缺了就返回空数组（壳自己不会崩）
+    static func load() -> [DoctorCheck] {
+        guard let url = Bundle.main.url(forResource: "doctor.checks", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let list = try? JSONDecoder().decode(DoctorChecklist.self, from: data) else {
+            return []
+        }
+        return list.checks
+    }
+}
+
 // MARK: - 启动失败跟踪 / 安全模式
 
 /// 记录连续启动失败次数；两次失败后进安全模式，避免"越调越坏"。
@@ -274,29 +302,38 @@ final class SafeModeViewController: UIViewController {
     @objc private func runDoctor() {
         statusLabel.text = "诊断中…"
         detailLabel.text = ""
-        var lines: [String] = []
+
+        let checks = DoctorLoader.load()
+        guard !checks.isEmpty else {
+            statusLabel.text = "缺少检查清单"
+            detailLabel.text = "doctor.checks.json 未打进 App bundle"
+            return
+        }
+
+        var lines: [String] = ["连续失败：\(guardRef.failures) 次"]
         var problems = 0
+        let group = DispatchGroup()
 
-        lines.append("连续失败：\(guardRef.failures) 次")
-
-        // 1) 端口
-        probe("http://127.0.0.1:3081/?probe=1") { [weak self] ok in
-            lines.append(ok ? "✓ 服务 127.0.0.1:3081 可访问" : "✗ 服务不可访问（daemon 没起来）")
-            if !ok { problems += 1 }
-
-            // 2) 破甲/状态端点
-            self?.probe("http://127.0.0.1:3081/dsh-purge/status") { statusOK in
-                lines.append(statusOK ? "✓ /dsh-purge/status 可用" : "! purge 端点不可用（重启按钮将失效）")
-
-                // 3) WebView 版本
-                let os = UIDevice.current.systemVersion
-                lines.append("✓ 系统 iOS \(os)")
-
-                DispatchQueue.main.async {
-                    self?.statusLabel.text = problems == 0 ? "服务正常，可以退出安全模式" : "发现问题 \(problems) 项"
-                    self?.detailLabel.text = lines.joined(separator: "\n")
+        for check in checks {
+            guard check.type == "http", let raw = check.url, let url = URL(string: raw) else { continue }
+            group.enter()
+            probe(url.absoluteString) { ok in
+                if ok {
+                    lines.append("✓ \(check.label)")
+                } else if check.soft == true {
+                    lines.append("! \(check.label)（可选）\(check.hint.map { " · " + $0 } ?? "")")
+                } else {
+                    problems += 1
+                    lines.append("✗ \(check.label)\(check.hint.map { " · " + $0 } ?? "")")
                 }
+                group.leave()
             }
+        }
+
+        group.notify(queue: .main) { [weak self] in
+            lines.append("✓ 系统 iOS \(UIDevice.current.systemVersion)")
+            self?.statusLabel.text = problems == 0 ? "服务正常，可以退出安全模式" : "发现问题 \(problems) 项"
+            self?.detailLabel.text = lines.joined(separator: "\n")
         }
     }
 

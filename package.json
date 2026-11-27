@@ -1,6 +1,6 @@
 {
   "name": "dsh-mobile",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "DeepSeek Harness 的图形化移动客户端：卡片会话、文档预览、轨迹、插件管理、一键重启；PWA / WebClip / 原生壳三形态。",
   "type": "module",
   "bin": {
