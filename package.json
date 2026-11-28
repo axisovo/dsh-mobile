@@ -1,7 +1,7 @@
 {
   "name": "dsh-mobile",
-  "version": "0.2.1",
-  "description": "DeepSeek Harness 的图形化移动客户端：卡片会话、文档预览、轨迹、插件管理、一键重启；PWA / WebClip / 原生壳三形态。",
+  "version": "0.3.0",
+  "description": "DSH 移动端：越狱设备上直接编译的原生壳（ObjC + WKWebView），含安全模式与共享诊断清单。",
   "type": "module",
   "bin": {
     "dsh-webclip": "tools/make-webclip.mjs"
